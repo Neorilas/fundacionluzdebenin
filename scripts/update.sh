@@ -7,7 +7,7 @@
 # El tag es el commit corto de una imagen fundacion-backend/-frontend cargada
 # (ver `docker images fundacion-backend`).
 # ─────────────────────────────────────────────────────────────────────────────
-set -e
+set -euo pipefail
 
 TAG="${1:?Uso: bash scripts/update.sh <tag>}"
 
@@ -20,12 +20,20 @@ done
 
 # APP_TAG en el .env sin tocar el resto de variables (secretos)
 touch .env
+cp .env .env.antes-update
 sed -i '/^APP_TAG=/d' .env
+# Si el .env no acaba en salto de línea, el echo pegaría APP_TAG a la última
+# variable (posible secreto) y la rompería.
+if [ -s .env ] && [ -n "$(tail -c1 .env)" ]; then echo >> .env; fi
 echo "APP_TAG=$TAG" >> .env
 
 # --no-build: nunca compilar aquí. No se borra la red fundacion_default:
 # el Caddy compartido está conectado a ella.
-docker compose up -d --no-build --remove-orphans
+if ! docker compose up -d --no-build --remove-orphans; then
+  echo "compose up falló: se restaura el .env anterior" >&2
+  cp .env.antes-update .env
+  exit 1
+fi
 
 echo "Activado $TAG"
 docker compose ps

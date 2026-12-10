@@ -55,19 +55,28 @@ scp -q docker-compose.yml "$HOST:$REMOTE_DIR/docker-compose.yml"
 scp -q scripts/update.sh "$HOST:$REMOTE_DIR/scripts/update.sh"
 
 # 5. Activar: APP_TAG en el .env (sin tocar los secretos) y levantar sin build
-ANTERIOR=$(ssh "$HOST" "grep -s '^APP_TAG=' $REMOTE_DIR/.env | cut -d= -f2" </dev/null || true)
-ANTERIOR=${ANTERIOR:-latest}
+# La anterior es la que CORRE ahora (no la del .env, que puede ser de un
+# despliegue fallido): es la imagen de vuelta atrás que hay que conservar.
+IMG_ACTUAL=$(ssh "$HOST" "docker inspect -f '{{.Config.Image}}' fundacion-backend-1" </dev/null || true)
+# Sin ":" (imagen sin etiqueta explícita, p. ej. "fundacion-backend") es :latest
+case "$IMG_ACTUAL" in
+  *:*) ANTERIOR=${IMG_ACTUAL##*:} ;;
+  *)   ANTERIOR=latest ;;
+esac
 ssh "$HOST" "cd $REMOTE_DIR && bash scripts/update.sh $SHA" </dev/null
 
 # 6. Comprobar que corre el commit nuevo, no solo que el deploy salió
 echo "Esperando a que $URL/api/health devuelva $SHA (máx. 90 s)..."
 for _ in $(seq 1 45); do
-  if curl -s "$URL/api/health" | grep -q "\"commit\":\"$SHA\""; then
-    CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/es/")
+  if curl -s --max-time 5 "$URL/api/health" | grep -q "\"commit\":\"$SHA\""; then
+    CODE=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "$URL/es/")
     if [ "$CODE" = "200" ]; then
       echo "OK: backend y frontend sirven $SHA (anterior: $ANTERIOR)"
-      # Limpieza: solo imágenes fundacion-*, salvo la actual y la anterior
-      ssh "$HOST" "for r in fundacion-backend fundacion-frontend; do docker images \$r --format '{{.Tag}}' | grep -v -e '^$SHA\$' -e '^$ANTERIOR\$' | xargs -r -I{} docker rmi \$r:{}; done; docker image prune -f >/dev/null" </dev/null || true
+      # Limpieza: solo imágenes fundacion-*, salvo la actual y la anterior.
+      # Si se redespliega el mismo commit no se borra nada (no habría vuelta atrás).
+      if [ "$ANTERIOR" != "$SHA" ]; then
+        ssh "$HOST" "for r in fundacion-backend fundacion-frontend; do docker images \$r --format '{{.Tag}}' | grep -v -e '^$SHA\$' -e '^$ANTERIOR\$' | xargs -r -I{} docker rmi \$r:{}; done" </dev/null || true
+      fi
       exit 0
     fi
   fi
