@@ -108,7 +108,7 @@ app.use('/api/admin/subscribers', fullAdminOnly, subscribersAdmin);
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', commit: process.env.GIT_COMMIT || 'dev', timestamp: new Date().toISOString() });
 });
 
 // Error handler (must be last)

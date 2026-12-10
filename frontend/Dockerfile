@@ -1,5 +1,7 @@
 # ─── Stage 1: Build Next.js (standalone) ────────────────────────────────────
-FROM node:22-alpine AS builder
+# Next se compila en la plataforma de la máquina que construye (x86 nativo, sin
+# QEMU): lo que sale de `next build` es JavaScript. Solo el runner es arm64.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS builder
 
 WORKDIR /app
 COPY package*.json ./

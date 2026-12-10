@@ -1,7 +1,6 @@
-name: Deploy to Hetzner
+name: Tests
 
-# Se ejecuta automáticamente en cada push a master
-# También se puede lanzar manualmente desde GitHub → Actions → "Run workflow"
+# Tests en cada push a master (también a mano desde Actions → "Run workflow")
 on:
   push:
     branches: [master]
@@ -38,25 +37,6 @@ jobs:
         run: npm test
         working-directory: backend
 
-  # ── 2. Deploy (solo si tests pasan) ───────────────────────────────────────
-  deploy:
-    name: Deploy via SSH
-    runs-on: ubuntu-latest
-    needs: test
-
-    steps:
-      - name: Deploy to server
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: 91.107.235.70
-          username: root
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script_stop: true
-          script: |
-            set -e
-            echo "Desplegando Fundacion Luz de Benin..."
-            cd /root/fundacion
-            git fetch origin master
-            git reset --hard origin/master
-            bash scripts/update.sh
-            echo "Despliegue completado"
+# El deploy ya NO va aquí: compilar en el servidor compartido (4 GB) llegó a
+# despertar al OOM killer. Se despliega desde local con scripts/desplegar.sh
+# (build arm64 en local + docker save | ssh docker load).

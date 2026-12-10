@@ -152,7 +152,13 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
 
 - **Producción:** VPS Hetzner compartido, `/root/fundacion`, contenedores `fundacion-backend-1` y `fundacion-frontend-1`. Detalle y normas en `C:\proyectos\INFRAESTRUCTURA.md` (leer antes de tocar servidor).
 - **Proxy:** Caddy **compartido** entre proyectos, no definido aquí. El `Caddyfile` de la raíz es histórico/referencia; no lo usa el compose.
-- **CI/CD** `.github/workflows/deploy.yml`: push a `master` → `npm ci` + `prisma generate` + `tsc --noEmit` + `npm test` (solo backend) → SSH → `git reset --hard origin/master` + `scripts/update.sh` (rebuild y recrea contenedores).
+- **Despliegue: se compila en local, nunca en el servidor** (desde 2026-12-10). `bash scripts/desplegar.sh` (Git Bash, en `master` ya subido): `docker buildx --platform linux/arm64` de las dos imágenes con etiqueta = commit corto → `docker save | gzip | ssh maraya docker load` → `scp` del `docker-compose.yml` y `scripts/update.sh` → `update.sh <sha>` en el servidor (pone `APP_TAG` en `.env` y `docker compose up -d --no-build`) → espera a que `/api/health` devuelva `commit` = sha y `/es/` dé 200 → borra imágenes `fundacion-*` salvo la actual y la anterior.
+  - Por qué: el VPS es compartido y con 4 GB; los `next build` allí despertaron al OOM killer contra otros proyectos.
+  - Vuelta atrás: `ssh maraya 'cd /root/fundacion && bash scripts/update.sh <sha-anterior>'`.
+  - Todas las etapas de compilación (Next, Vite, `tsc`, `prisma generate`) van en la plataforma nativa (`FROM --platform=$BUILDPLATFORM`): sale JS. Solo la imagen final es arm64 (con QEMU): su `npm ci --omit=dev` trae `sharp` para arm64. El motor de Prisma para arm64 sale del `binaryTargets` del schema (`linux-musl-arm64-openssl-3.0.x`); si se cambia la imagen base (no alpine u otro OpenSSL), hay que cambiarlo. Con todo en QEMU el backend tardaba 22 min; así, ~2 min (y ~5 el frontend sin caché).
+  - El servidor ya no hace `git pull`: su checkout de `/root/fundacion` queda viejo salvo compose y `update.sh`, que copia el script. No borrar la red `fundacion_default`: el Caddy compartido está conectado a ella.
+  - `GIT_COMMIT` entra como build-arg en el backend y lo devuelve `/api/health` (`dev` en local).
+- **CI** `.github/workflows/deploy.yml` (nombre «Tests»): en cada push a `master`, `npm ci` + `prisma generate` + `tsc --noEmit` + `npm test` (solo backend). **Ya no despliega.**
 - **Arranque del backend** (`backend/Dockerfile` CMD): `prisma db push` → `seed.js` → `migrate-md-to-html.cjs` → `node dist/index.js`.
   - No hay migraciones: el schema se aplica con `db push` en cada arranque. Un cambio destructivo del schema se aplica en producción al desplegar.
   - El seed corre siempre: los usuarios admin, settings y `PageSection` se hacen con `upsert`; el contenido de ejemplo solo una vez (marcador `Setting._initialSeeded`).
@@ -160,7 +166,7 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
 - **Backups:** `.github/workflows/backup.yml`, diario 03:00 UTC, baja `prod.db` y la commitea.
 - **Variables backend** (`docker-compose.yml`, valores en `.env` del servidor): `JWT_SECRET` (también se usa como `REVALIDATE_SECRET`), `DOMAIN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `CONTACT_EMAIL`, `MAILCHIMP_*`.
 - `frontend/nginx.conf` es residuo de cuando el frontend era export estático; hoy corre `node server.js` (standalone).
-- `scripts/`: `setup-server.sh`, `deploy.sh` (primer despliegue), `update.sh`, `switch-domain.sh`, `backup-db.sh`.
+- `scripts/`: `setup-server.sh`, `deploy.sh` (primer despliegue, histórico: compila en el servidor), `desplegar.sh` (deploy normal desde local), `update.sh` (activa en el servidor una etiqueta ya cargada), `switch-domain.sh`, `backup-db.sh`.
 
 ### Ficheros sueltos en la raíz
 HTML/TXT de planes (`plan-seo-editorial.html`, `seo-estrategia.html`, `blog-plan-keywords.html`, `plan-colaboracion-empresarial.*`, `empresas-colaboradoras.html`) son documentos de trabajo, no parte de la web. `proyectos-doc/` (sin versionar) guarda borradores de proyectos.

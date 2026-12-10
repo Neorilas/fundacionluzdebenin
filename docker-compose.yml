@@ -2,6 +2,9 @@ services:
 
   # ── Backend API + Panel Admin ──────────────────────────────────────────────
   backend:
+    # La imagen se construye en local (arm64) y se sube con scripts/desplegar.sh.
+    # En el servidor NO se compila: compose usa la etiqueta APP_TAG del .env.
+    image: fundacion-backend:${APP_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -36,6 +39,7 @@ services:
 
   # ── Frontend Web (Next.js standalone) ────────────────────────────────────
   frontend:
+    image: fundacion-frontend:${APP_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile
