@@ -89,8 +89,8 @@ export async function sendNewsletterConfirmation(data: {
             <div style="background:#f9fafb;padding:24px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;">
               <p style="color:#374151;font-size:15px;line-height:1.6;">
                 ${es
-                  ? 'Gracias por unirte a la familia de la <strong>Fundación Luz de Benín</strong>. Trabajamos cada día por los niños de cuatro orfanatos en Cotonou (Benín, África Occidental). Solo escribimos cuando hay algo que merece la pena contar: noticias desde Benín, avances en los proyectos y formas concretas de ayudar.'
-                  : 'Merci de rejoindre la famille de la <strong>Fondation Luz de Benín</strong>. Nous travaillons chaque jour pour les enfants de quatre orphelinats à Cotonou (Bénin, Afrique de l\'Ouest). Nous n\'écrivons que lorsqu\'il y a quelque chose qui vaut la peine d\'être partagé : nouvelles du Bénin, avancées des projets et façons concrètes d\'aider.'
+                  ? 'Gracias por unirte a la familia de la <strong>Fundación Luz de Benín</strong>. Trabajamos cada día por los niños de cuatro orfanatos en el sur de Benín (África Occidental). Solo escribimos cuando hay algo que merece la pena contar: noticias desde Benín, avances en los proyectos y formas concretas de ayudar.'
+                  : 'Merci de rejoindre la famille de la <strong>Fondation Luz de Benín</strong>. Nous travaillons chaque jour pour les enfants de quatre orphelinats dans le sud du Bénin (Afrique de l\'Ouest). Nous n\'écrivons que lorsqu\'il y a quelque chose qui vaut la peine d\'être partagé : nouvelles du Bénin, avancées des projets et façons concrètes d\'aider.'
                 }
               </p>
               <div style="text-align:center;margin:28px 0;">
@@ -205,7 +205,7 @@ export async function sendSantoWelcome(data: {
           Acabas de descubrir a <strong>${escapeHtml(data.santoNombre)}</strong>, tu santo misionero en África. Cada persona que visita nuestra página recibe uno: es nuestra forma de recordar que detrás de cada misión hay una historia, una vida y una vocación.
         </p>
         <p style="color:#374151;font-size:15px;line-height:1.6;">
-          La <strong>Fundación Luz de Benín</strong> trabaja cada día por los niños de cuatro orfanatos en Cotonou (Benín, África Occidental). Gestionamos una granja avícola que produce más de 300.000 huevos al año para alimentar a los niños, y desde 2026 apoyamos también a madres solteras embarazadas para que puedan salir adelante.
+          La <strong>Fundación Luz de Benín</strong> trabaja cada día por los niños de cuatro orfanatos en el sur de Benín (África Occidental). Gestionamos una granja avícola que produce más de 300.000 huevos al año para alimentar a los niños, y desde 2026 apoyamos también a madres solteras embarazadas para que puedan salir adelante.
         </p>
         <p style="color:#374151;font-size:15px;line-height:1.6;">
           Gracias por acercarte a nuestra misión. Te mantendremos al tanto de todo lo que va pasando en Benín.
@@ -239,7 +239,7 @@ export async function sendSantoWelcome(data: {
           Tu viens de découvrir <strong>${escapeHtml(data.santoNombre)}</strong>, ton saint missionnaire en Afrique. Chaque personne qui visite notre page en reçoit un : c'est notre façon de rappeler que derrière chaque mission il y a une histoire, une vie, une vocation.
         </p>
         <p style="color:#374151;font-size:15px;line-height:1.6;">
-          La <strong>Fondation Luz de Benín</strong> oeuvre chaque jour pour les enfants de quatre orphelinats à Cotonou (Bénin, Afrique de l'Ouest). Nous gérons une ferme avicole qui produit plus de 300 000 oeufs par an pour nourrir les enfants, et depuis 2026 nous soutenons aussi des mères célibataires enceintes pour qu'elles puissent devenir autonomes.
+          La <strong>Fondation Luz de Benín</strong> oeuvre chaque jour pour les enfants de quatre orphelinats dans le sud du Bénin (Afrique de l'Ouest). Nous gérons une ferme avicole qui produit plus de 300 000 oeufs par an pour nourrir les enfants, et depuis 2026 nous soutenons aussi des mères célibataires enceintes pour qu'elles puissent devenir autonomes.
         </p>
         <p style="color:#374151;font-size:15px;line-height:1.6;">
           Merci de vous rapprocher de notre mission. Nous vous tiendrons informé(e) de tout ce qui se passe au Bénin.
@@ -313,10 +313,10 @@ export function buildDonationThankYouEmail(data: DonationThankYouData): {
   const intro = es
     ? (isSub
         ? `Acabamos de recibir tu primera donación mensual de <strong>${amount}</strong>. A partir de ahora nos acompañarás cada mes, y eso nos permite planificar y sostener nuestros proyectos en Benín con mucha más seguridad.`
-        : `Acabamos de recibir tu donación de <strong>${amount}</strong>. Cada euro se transforma en comida, atención y futuro para los niños de cuatro orfanatos en Cotonou.`)
+        : `Acabamos de recibir tu donación de <strong>${amount}</strong>. Cada euro se transforma en comida, atención y futuro para los niños de cuatro orfanatos en Benín.`)
     : (isSub
         ? `Nous venons de recevoir votre premier don mensuel de <strong>${amount}</strong>. Désormais vous nous accompagnerez chaque mois, ce qui nous permet de planifier et de soutenir nos projets au Bénin avec bien plus de sérénité.`
-        : `Nous venons de recevoir votre don de <strong>${amount}</strong>. Chaque euro se transforme en nourriture, en soins et en avenir pour les enfants de quatre orphelinats à Cotonou.`);
+        : `Nous venons de recevoir votre don de <strong>${amount}</strong>. Chaque euro se transforme en nourriture, en soins et en avenir pour les enfants de quatre orphelinats au Bénin.`);
 
   const animalLine = data.animalName
     ? (es

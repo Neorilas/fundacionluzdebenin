@@ -67,12 +67,21 @@ const HTML_ENTITIES: Record<string, string> = {
   '&mdash;': '—', '&ndash;': '–', '&laquo;': '«', '&raquo;': '»',
   '&eacute;': 'é', '&egrave;': 'è', '&agrave;': 'à', '&ccedil;': 'ç',
   '&ntilde;': 'ñ', '&aacute;': 'á', '&iacute;': 'í', '&oacute;': 'ó', '&uacute;': 'ú',
+  '&ecirc;': 'ê', '&acirc;': 'â', '&icirc;': 'î', '&ocirc;': 'ô', '&ucirc;': 'û',
+  '&ugrave;': 'ù', '&euml;': 'ë', '&iuml;': 'ï', '&uuml;': 'ü', '&oelig;': 'œ', '&OElig;': 'Œ',
+  '&euro;': '€', '&iquest;': '¿', '&iexcl;': '¡', '&middot;': '·', '&deg;': '°',
+  '&rsquo;': '’', '&lsquo;': '‘', '&rdquo;': '”', '&ldquo;': '“',
 };
 
-function decodeEntities(text: string): string {
+export function decodeEntities(text: string): string {
   return text
     .replace(/&#(\d+);/g, (_m, code) => String.fromCodePoint(parseInt(code, 10)))
-    .replace(/&[a-zA-Z#0-9]+;/g, (m) => HTML_ENTITIES[m.toLowerCase()] ?? m);
+    .replace(/&[a-zA-Z#0-9]+;/g, (m) => {
+      const char = HTML_ENTITIES[m] ?? HTML_ENTITIES[m.toLowerCase()];
+      if (char === undefined) return m;
+      // &Agrave; is "À", not "à": only the first letter of the name carries the case.
+      return /^&[A-Z][a-z]/.test(m) ? char.toUpperCase() : char;
+    });
 }
 
 /**

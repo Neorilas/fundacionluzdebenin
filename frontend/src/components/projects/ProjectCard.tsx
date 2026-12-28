@@ -14,7 +14,8 @@ interface Props {
 export default function ProjectCard({ project, lang, headingLevel = 'h3' }: Props) {
   const Heading = headingLevel;
   const title = (lang === 'fr' && project.titleFr) || project.titleEs;
-  const desc = (lang === 'fr' && project.descFr) || project.descEs;
+  // Plain text from the API: the raw description is Markdown and its ** would show here.
+  const desc = (lang === 'fr' && project.seoDescFr) || project.seoDescEs || '';
   const statusLabel = t(lang, `projects.status.${project.status}`);
 
   return (

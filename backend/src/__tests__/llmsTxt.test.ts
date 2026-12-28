@@ -11,6 +11,12 @@ describe('buildLlmsTxt', () => {
     expect(lines[2].startsWith('> ')).toBe(true);
   });
 
+  it('dice el año de constitución y la zona que publica la web', () => {
+    const out = buildLlmsTxt(empty);
+    expect(out).toContain('constituida en 2021');
+    expect(out).not.toMatch(/2012|región de Cotonou/);
+  });
+
   it('incluye las páginas principales con URL absoluta', () => {
     const out = buildLlmsTxt(empty);
     expect(out).toContain('- [Preguntas frecuentes](https://fundacionluzdebenin.org/es/faq/)');

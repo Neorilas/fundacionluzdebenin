@@ -262,7 +262,7 @@ async function main() {
       published: true,
       featured: true,
       images: JSON.stringify([]),
-      stats: JSON.stringify({ orfanatos: 4, ninos: 80, goal: 15000, raised: 9200 }),
+      stats: JSON.stringify({ orfanatos: 4, ninos: 80 }),
       order: 1,
     },
     {
@@ -275,7 +275,7 @@ async function main() {
       published: true,
       featured: true,
       images: JSON.stringify([]),
-      stats: JSON.stringify({ gallinas: 2500, huevos_ano: 300000, goal: 25000, raised: 21500 }),
+      stats: JSON.stringify({ gallinas: 2500, huevos_ano: 300000 }),
       order: 2,
     },
     {
@@ -288,7 +288,7 @@ async function main() {
       published: true,
       featured: true,
       images: JSON.stringify([]),
-      stats: JSON.stringify({ beneficiarias: 24, goal: 12000, raised: 4800 }),
+      stats: JSON.stringify({ beneficiarias: 24 }),
       order: 3,
     },
     {
@@ -301,7 +301,7 @@ async function main() {
       published: true,
       featured: false,
       images: JSON.stringify([]),
-      stats: JSON.stringify({ nuevas_gallinas: 1000, goal: 18000, raised: 2100 }),
+      stats: JSON.stringify({ nuevas_gallinas: 1000 }),
       order: 4,
     },
   ];

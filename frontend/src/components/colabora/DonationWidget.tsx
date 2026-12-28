@@ -17,7 +17,7 @@ const L = {
     recommended: 'RECOMENDADO',
     title: 'Hazte socio/a mensual',
     subtitle: 'Tu cuota mensual nos permite planificar y mantener proyectos a largo plazo. Es la forma más valiosa de ayudar.',
-    monthlyImpact: '💚 Con 10€/mes educamos a un niño durante todo un año.',
+    monthlyImpact: '💚 Tu cuota sostiene a los cuatro orfanatos y a las madres durante todo el año.',
     customPlaceholder: 'Otra cantidad (€/mes)',
     oneTimeTitle: 'O haz una donación única',
     oneTimeCustom: 'Otra cantidad (€)',
@@ -38,7 +38,7 @@ const L = {
     recommended: 'RECOMMANDÉ',
     title: 'Devenez membre mensuel',
     subtitle: 'Votre cotisation mensuelle nous permet de planifier et maintenir des projets à long terme. C\'est la façon la plus précieuse d\'aider.',
-    monthlyImpact: '💚 Avec 10€/mois, nous éduquons un enfant pendant toute une année.',
+    monthlyImpact: '💚 Votre cotisation soutient les quatre orphelinats et les mères toute l\'année.',
     customPlaceholder: 'Autre montant (€/mois)',
     oneTimeTitle: 'Ou faites un don unique',
     oneTimeCustom: 'Autre montant (€)',
@@ -69,7 +69,7 @@ export default function DonationWidget({ lang, stripeProducts }: Props) {
   const [useCustomMonthly, setUseCustomMonthly] = useState(!hasProducts);
 
   // One-time state (collapsed by default)
-  const [showOneTime, setShowOneTime] = useState(false);
+  const [showOneTime, setShowOneTime] = useState(true);
   const [oneTimePreset, setOneTimePreset] = useState(25);
   const [oneTimeCustom, setOneTimeCustom] = useState('');
 

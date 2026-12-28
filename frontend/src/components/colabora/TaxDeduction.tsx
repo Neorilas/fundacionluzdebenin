@@ -23,7 +23,7 @@ const content = {
         highlight: false,
       },
     ],
-    bonus: '¿Donas todos los años? Si llevas 3 o más años donando a la misma entidad, el 40% sube al 45% en el tramo que supere los 250 €.',
+    bonus: '¿Donas todos los años? A partir del tercer año seguido donando a la misma entidad, sin bajar el importe de un año a otro, el 40% sube al 45% en el tramo que supere los 250 €.',
     examplesTitle: 'Calcula tu ahorro real',
     examples: [
       {
@@ -71,7 +71,7 @@ const content = {
         highlight: false,
       },
     ],
-    bonus: 'Vous donnez chaque année ? Si vous avez donné à la même organisation 3 années consécutives ou plus, le taux de 40% monte à 45% pour la tranche au-delà de 250 €.',
+    bonus: 'Vous donnez chaque année ? À partir de la troisième année consécutive de dons à la même organisation, sans baisser le montant d\'une année à l\'autre, le taux de 40% monte à 45% pour la tranche au-delà de 250 €.',
     examplesTitle: 'Calculez votre économie réelle',
     examples: [
       {

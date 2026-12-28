@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toSlug, makeChunks, stripMarkdown, countWords, htmlToMarkdown, looksLikeHtml } from '../lib/textUtils';
+import { toSlug, makeChunks, stripMarkdown, countWords, htmlToMarkdown, looksLikeHtml, decodeEntities } from '../lib/textUtils';
 
 // ─── toSlug ──────────────────────────────────────────────────────────────────
 
@@ -247,5 +247,24 @@ describe('htmlToMarkdown — links and images are not trusted', () => {
     expect(htmlToMarkdown('<p><a href="https://fundacionluzdebenin.org/">Web</a></p>')).toBe('[Web](https://fundacionluzdebenin.org/)');
     expect(htmlToMarkdown('<p><a href="mailto:info@fundacionluzdebenin.org">Correo</a></p>')).toBe('[Correo](mailto:info@fundacionluzdebenin.org)');
     expect(htmlToMarkdown('<p><a href="tel:+34600000000">Telefono</a></p>')).toBe('[Telefono](tel:+34600000000)');
+  });
+});
+
+// ─── decodeEntities ──────────────────────────────────────────────────────────
+
+describe('decodeEntities', () => {
+  it('decodes the euro sign and typographic quotes the editor produces', () => {
+    expect(decodeEntities('80 &euro; al mes')).toBe('80 € al mes');
+    expect(decodeEntities('l&rsquo;orphelinat, &ecirc;tre')).toBe('l’orphelinat, être');
+  });
+
+  it('keeps the case of accented capitals', () => {
+    expect(decodeEntities('&Agrave; l&rsquo;orphelinat')).toBe('À l’orphelinat');
+    expect(decodeEntities('&agrave; Porto-Novo')).toBe('à Porto-Novo');
+    expect(decodeEntities('&OElig;uvre')).toBe('Œuvre');
+  });
+
+  it('leaves unknown entities untouched', () => {
+    expect(decodeEntities('&inventada;')).toBe('&inventada;');
   });
 });

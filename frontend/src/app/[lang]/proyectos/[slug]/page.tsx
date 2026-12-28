@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Lang, parseProjectImage, SITE_URL } from '@/lib/types';
 import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
+import { localizeProjectStat } from '@/lib/projectStats';
 import Badge from '@/components/ui/Badge';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -118,12 +119,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ lang: 
         <div className="bg-primary-50 rounded-2xl p-6">
           <h2 className="font-bold text-primary-800 mb-4">{l === 'es' ? 'Datos del proyecto' : 'Données du projet'}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {Object.entries(project.stats).map(([key, val]) => (
-              <div key={key} className="bg-white rounded-xl p-4 text-center">
-                <div className="text-2xl font-extrabold text-primary-800">{val}</div>
-                <div className="text-xs text-muted capitalize mt-1">{key}</div>
-              </div>
-            ))}
+            {Object.entries(project.stats).map(([key, val]) => {
+              const stat = localizeProjectStat(key, val, l);
+              return (
+                <div key={key} className="bg-white rounded-xl p-4 text-center">
+                  <div className="text-2xl font-extrabold text-primary-800">{stat.value}</div>
+                  <div className="text-xs text-muted first-letter:uppercase mt-1">{stat.label}</div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

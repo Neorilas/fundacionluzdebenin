@@ -23,7 +23,7 @@ export function buildLlmsTxt({ site, projects, campaigns, posts }: LlmsTxtData):
   const lines: string[] = [
     '# Fundación Luz de Benín',
     '',
-    '> Fundación española sin ánimo de lucro (en francés, Fondation Lumière du Bénin) que desde 2012 apoya a cuatro orfanatos de la región de Cotonou (Benín, África Occidental) y, desde 2026, a madres solteras embarazadas con formación para que sean independientes. Se financia con donaciones deducibles (80% en el IRPF en España) y con su propia granja avícola.',
+    '> Fundación española sin ánimo de lucro (en francés, Fondation Lumière du Bénin) constituida en 2021, que apoya a cuatro orfanatos del sur de Benín (África Occidental) y, desde 2026, a madres solteras embarazadas con formación para que sean independientes. Se financia con donaciones deducibles (80% en el IRPF en España) y con su propia granja avícola.',
     '',
     'Proyectos principales: una granja avícola que produce más de 300.000 huevos al año con huerto propio (abastece a los orfanatos y genera ingresos), una residencia de 3 viviendas que sirve de albergue y de consulta de enfermería para los niños, y la compra de recursos en el propio Benín en lugar de enviar contenedores desde España, para impulsar la economía local.',
     '',

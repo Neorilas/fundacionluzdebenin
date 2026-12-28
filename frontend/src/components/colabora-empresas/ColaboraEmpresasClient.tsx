@@ -279,8 +279,8 @@ function TabAutonomo({ lang }: { lang: Lang }) {
             title={tx(lang, "Amigo de Benín", "Ami du Bénin")}
             price={tx(lang, "~10€/mes reales (≈16€ brutos)", "~10€/mois réels (≈16€ bruts)")}
             items={[tx(lang,
-              "Alimentación mensual de las aves de la granja avícola",
-              "Alimentation mensuelle des volailles de la ferme avicole"
+              "Cuidado integral de una gallina durante un mes",
+              "Soins complets d'une poule pendant un mois"
             )]}
           />
           <LevelCard
@@ -808,15 +808,15 @@ function Inner({ lang }: { lang: Lang }) {
   const whatWeDo = lang === 'es'
     ? [
         { icon: "🐔", title: "Granja avícola", desc: "2.500 gallinas, +300.000 huevos al año. Provee de alimento a los orfanatos y genera ingresos para la fundación." },
-        { icon: "🐑", title: "Rebaño de ovejas", desc: "Nuevo proyecto en lanzamiento. Generará lana, carne y leche para la comunidad con autonomía económica real." },
-        { icon: "🏠", title: "4 orfanatos", desc: "Apoyamos 4 orfanatos en la región de Cotonou con alimentación, educación, ropa y atención médica." },
+        { icon: "🐑", title: "Rebaño de ovejas", desc: "Ya en marcha. Dará leche y carne a los orfanatos, y la venta de parte del ganado ayudará a financiar otras actividades." },
+        { icon: "🏠", title: "4 orfanatos", desc: "Apoyamos 4 orfanatos en el sur de Benín con alimentación, educación, ropa y atención médica." },
         { icon: "👩", title: "Centro de formación de madres", desc: "En construcción. Formación profesional para madres solteras embarazadas para que alcancen la autonomía." },
         { icon: "🌿", title: "Residencia y enfermería", desc: "3 viviendas que hacen de albergue para trabajadores y donde una enfermera atiende a los niños." },
       ]
     : [
         { icon: "🐔", title: "Ferme avicole", desc: "2 500 poules, +300 000 œufs par an. Fournit des aliments aux orphelinats et génère des revenus pour la fondation." },
-        { icon: "🐑", title: "Troupeau de brebis", desc: "Nouveau projet en cours de lancement. Générera laine, viande et lait pour la communauté rurale." },
-        { icon: "🏠", title: "4 orphelinats", desc: "Nous soutenons 4 orphelinats dans la région de Cotonou : alimentation, éducation, vêtements et soins médicaux." },
+        { icon: "🐑", title: "Troupeau de brebis", desc: "Déjà en marche. Il fournira du lait et de la viande aux orphelinats, et la vente d'une partie du bétail aidera à financer d'autres activités." },
+        { icon: "🏠", title: "4 orphelinats", desc: "Nous soutenons 4 orphelinats dans le sud du Bénin : alimentation, éducation, vêtements et soins médicaux." },
         { icon: "👩", title: "Centre de formation", desc: "En construction. Formation professionnelle pour mères célibataires enceintes pour leur autonomie économique." },
         { icon: "🌿", title: "Résidence et infirmerie", desc: "3 logements pour les travailleurs et une infirmière qui assure le suivi des enfants des orphelinats." },
       ];
@@ -886,8 +886,8 @@ function Inner({ lang }: { lang: Lang }) {
           </p>
           <p className="text-gray-600 text-sm leading-relaxed max-w-xl mx-auto">
             {tx(lang,
-              "Estamos inscritos en el Registro de Fundaciones. Nuestras cuentas son públicas. Cada euro aportado queda documentado y destinado íntegramente a los proyectos.",
-              "Nous sommes inscrits au Registre des Fondations. Nos comptes sont publics. Chaque euro apporté est documenté et intégralement destiné aux projets."
+              "Estamos inscritos en el Registro de Fundaciones. Presentamos nuestras cuentas anuales ante el Protectorado de Fundaciones. Cada euro aportado queda documentado y destinado íntegramente a los proyectos.",
+              "Nous sommes inscrits au Registre des Fondations. Nous présentons nos comptes annuels au Protectorat des Fondations. Chaque euro apporté est documenté et intégralement destiné aux projets."
             )}
           </p>
           <p className="text-xs text-primary-700 mt-3 font-medium">

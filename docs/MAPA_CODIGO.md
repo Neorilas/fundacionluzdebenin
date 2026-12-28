@@ -3,7 +3,7 @@
 > **Léelo antes de buscar.** Sirve para saber *dónde* tocar sin leer todo el
 > repo. **Actualízalo en el mismo commit** que cualquier cambio que mueva
 > ficheros, añada rutas/modelos/páginas o tome una decisión que lo afecte
-> (con el porqué, no solo el inventario). Última revisión: 2026-10-24.
+> (con el porqué, no solo el inventario). Última revisión: 2026-12-28.
 
 ---
 
@@ -112,6 +112,7 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
 
 ### Scripts (`backend/scripts/`)
 `convert-uploads-to-webp.ts`, `normalize-project-desc.ts` (manuales) y `migrate-md-to-html.cjs` (**se ejecuta en cada arranque del contenedor**, debe ser idempotente).
+`corregir-contenido-2026-12.cjs`: corrección de un solo uso del contenido de la BD (datos de proyectos, FAQ, erratas). Simulacro por defecto, `--aplicar` para escribir. **No meterlo en el arranque**: pisaría lo que se edite después en el panel.
 
 ---
 
@@ -139,6 +140,7 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
 
 ### Contenido: HTML vs Markdown (trampa)
 - **Blog:** `contentEs/Fr` es **HTML** (TipTap) y se pinta con `dangerouslySetInnerHTML` en `app/[lang]/blog/[slug]/page.tsx`. Solo lo escriben admins.
+- **Tarjetas de proyecto** (`ProjectCard`): usan `seoDescEs/Fr` (texto plano que calcula la API), no `descEs/Fr`: la descripción es Markdown y se verían los `**`.
 - **Proyectos:** el admin envía HTML, el backend lo convierte a **Markdown** con `htmlToMarkdown` al guardar, y el frontend lo pinta con `react-markdown` + `remark-gfm`.
 
 ### Variables de entorno (sí las hay)
@@ -183,3 +185,6 @@ HTML/TXT de planes (`plan-seo-editorial.html`, `seo-estrategia.html`, `blog-plan
 - Ruta pública nueva de proyectos: filtrar con `buildPublicProjectWhere` / `isPubliclyVisible` para no filtrar borradores.
 - `trailingSlash: true` en Next: las URLs internas y los `PATHS` de revalidación terminan en `/`.
 - `notFound()` en `[lang]/layout.tsx` **no basta**: Next 14 renderiza la página en paralelo al layout, así que una página que indexe por `lang` (`defaults[lang][0]`) revienta igualmente con `/wp-admin/` o `/xx/` (404 hacia fuera, `TypeError` en los logs). La home hace su propio `if (!isValidLang(lang)) notFound()`; cualquier página nueva que use `lang` como índice, igual.
+- **`Project.stats` no se puede editar desde el panel** (el formulario no lo muestra ni lo envía). Si se reaprovecha una ficha para otro proyecto, se queda con los datos del anterior: así acabó la granja con «300 niños, 12 profesores». La etiqueta se guarda solo en español; la traducción al francés está en `frontend/src/lib/projectStats.ts`.
+- **Datos que se repiten en varios sitios** (nº de niños, zona de los orfanatos, año de constitución, estado de los proyectos): están a la vez en la BD (home, fichas, FAQ, blog) y en el código (`ColaboraEmpresasClient.tsx`, `mailer.ts`, `llmsTxt.ts`, `DonationWidget.tsx`). Al cambiar uno, buscar los demás. Referencia (dic. 2026): constituida en 2021; «+60» niños; 10 € = cuidado de una gallina un mes; 100 € = formación de una madre un mes; orfanatos en Porto-Novo, Sakété, Ketou y Affamey («sur de Benín», no «región de Cotonou»).
+- **Deducción del 45 %** (art. 19 Ley 49/2002): a partir del tercer año seguido donando a la misma entidad sin bajar el importe. Está en `TaxDeduction.tsx`, dos FAQ y un post del blog.
