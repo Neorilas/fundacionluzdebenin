@@ -130,6 +130,8 @@ const FRASES = [
   ['page', 'quienes-somos/timeline/data', 'valueFr', "Construction de bergerie pour l'élevage semi-intensif  de moutons.", "Construction de la bergerie pour l'élevage semi-intensif de moutons"],
 
   // Blog
+  ['post', 'deducete-donacion-renta-guia-ong', 'contentEs', 'Si donas de forma recurrente ≥3 años', 'Resto, a partir del tercer año seguido donando a la misma entidad sin bajar el importe'],
+  ['post', 'deducete-donacion-renta-guia-ong', 'contentFr', 'Si vous donnez de manière récurrente ≥3 ans', 'Reste, à partir de la troisième année consécutive de dons à la même entité sans baisser le montant'],
   ['post', 'dona-en-nombre-de-alguien-regalo-que-cambia-vidas', 'contentEs', '<td>50 €</td>', '<td>100 €</td>'],
   ['post', 'dona-en-nombre-de-alguien-regalo-que-cambia-vidas', 'contentFr', '<td>50 €</td>', '<td>100 €</td>'],
   ['post', 'benin-pais-africa-occidental', 'excerptEs', 'por qué la Fundación lleva más de una década trabajando allí', 'por qué la Fundación trabaja allí desde 2021'],
