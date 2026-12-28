@@ -8,10 +8,9 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      { source: '/:lang/apadrina-gallina', destination: '/:lang/campanas/apadrina-gallina', permanent: true },
-      { source: '/:lang/apadrina-gallina/', destination: '/:lang/campanas/apadrina-gallina/', permanent: true },
-      { source: '/:lang/apadrina-oveja', destination: '/:lang/campanas/apadrina-oveja', permanent: true },
-      { source: '/:lang/apadrina-oveja/', destination: '/:lang/campanas/apadrina-oveja/', permanent: true },
+      // Apadrinamientos retirados (dic. 2026). Temporales (307) por si vuelven las campañas.
+      { source: '/:lang/apadrina-:animal(gallina|oveja)', destination: '/:lang/colabora/', permanent: false },
+      { source: '/:lang/campanas/apadrina-:animal(gallina|oveja)', destination: '/:lang/colabora/', permanent: false },
       // Enlace antiguo en contenido FR (auditoría SEO: 404)
       { source: '/fr/collaborez', destination: '/fr/colabora/', permanent: true },
       { source: '/fr/collaborez/', destination: '/fr/colabora/', permanent: true },

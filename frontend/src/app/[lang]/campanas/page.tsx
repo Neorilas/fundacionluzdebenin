@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Lang, Campaign, SITE_URL } from '@/lib/types';
 import { api } from '@/lib/api';
 
@@ -89,12 +90,13 @@ export default async function CampanasPage({
 
   const campaigns = await api.getCampaigns().catch(() => [] as Campaign[]);
   const active = campaigns.filter(c => c.active).sort((a, b) => a.sortOrder - b.sortOrder);
+  // Sin campañas activas no hay nada que elegir: se manda a la página de donar.
+  if (active.length === 0) redirect(`/${l}/colabora/`);
 
   const heroTitle = isFr ? 'Nos campagnes de parrainage' : 'Campañas de apadrinamiento';
   const heroSub = isFr
     ? 'Chaque parrainage est un geste concret qui change une vie. Choisissez votre campagne et rejoignez notre communauté de solidarité.'
     : 'Cada apadrinamiento es un gesto concreto que cambia una vida. Elige tu campaña y únete a nuestra comunidad solidaria.';
-  const emptyMsg = isFr ? 'Aucune campagne active pour le moment.' : 'No hay campañas activas en este momento.';
 
   return (
     <div>
@@ -109,15 +111,11 @@ export default async function CampanasPage({
       {/* Grid */}
       <section className="py-16 bg-bg">
         <div className="max-w-5xl mx-auto px-4">
-          {active.length === 0 ? (
-            <p className="text-center text-gray-400 py-16">{emptyMsg}</p>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {active.map(c => (
-                <CampaignCard key={c.id} campaign={c} lang={l} />
-              ))}
-            </div>
-          )}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {active.map(c => (
+              <CampaignCard key={c.id} campaign={c} lang={l} />
+            ))}
+          </div>
         </div>
       </section>
     </div>

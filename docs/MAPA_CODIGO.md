@@ -113,6 +113,7 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
 ### Scripts (`backend/scripts/`)
 `convert-uploads-to-webp.ts`, `normalize-project-desc.ts` (manuales) y `migrate-md-to-html.cjs` (**se ejecuta en cada arranque del contenedor**, debe ser idempotente).
 `corregir-contenido-2026-12.cjs`: corrección de un solo uso del contenido de la BD (datos de proyectos, FAQ, erratas). Simulacro por defecto, `--aplicar` para escribir. **No meterlo en el arranque**: pisaría lo que se edite después en el panel.
+`quitar-apadrinamientos.cjs`: igual (un solo uso, simulacro por defecto); quita del blog las menciones a apadrinar gallina u oveja. Si falta algún texto, no escribe nada.
 
 ---
 
@@ -183,6 +184,8 @@ HTML/TXT de planes (`plan-seo-editorial.html`, `seo-estrategia.html`, `blog-plan
 - Al crear una ruta admin que cambie contenido público, llamar a `revalidate(PATHS.…)`; si no, la web tarda hasta el `revalidate` de la página. Hoy solo revalidan `blog`, `campaigns`, `pages` y `projects`; **FAQ y ajustes, que sí se ven en la web, no**. (Las categorías del blog no hace falta: el post guarda su categoría como texto.)
 - Webhook Stripe: solo una donación `pending` pasa a `expired`; nunca se pisa un estado terminal (carrera entre eventos).
 - Ruta pública nueva de proyectos: filtrar con `buildPublicProjectWhere` / `isPubliclyVisible` para no filtrar borradores.
+- **Apadrinamientos retirados** (dic. 2026, decisión del usuario): no hay campañas en la BD. El código de campañas sigue y se activa solo al crear una en el panel. Mientras no haya, `/campanas/` redirige a `/colabora/`, y los enlaces antiguos de gallina y oveja también (307 en `next.config.mjs`; **quitar esas redirecciones si se vuelven a usar esos slugs**).
+- `campanas/[slug]` **no lleva `generateStaticParams`** a propósito: si al compilar la lista sale vacía, Next trata la ruta como estática y, como el layout raíz usa `headers()`, todo slug da 500 (`DYNAMIC_SERVER_USAGE`) en vez de 404. A `blog/[slug]` y `proyectos/[slug]` les pasaría lo mismo si se compilan sin acceso a la API.
 - `trailingSlash: true` en Next: las URLs internas y los `PATHS` de revalidación terminan en `/`.
 - `notFound()` en `[lang]/layout.tsx` **no basta**: Next 14 renderiza la página en paralelo al layout, así que una página que indexe por `lang` (`defaults[lang][0]`) revienta igualmente con `/wp-admin/` o `/xx/` (404 hacia fuera, `TypeError` en los logs). La home hace su propio `if (!isValidLang(lang)) notFound()`; cualquier página nueva que use `lang` como índice, igual.
 - **`Project.stats` no se puede editar desde el panel** (el formulario no lo muestra ni lo envía). Si se reaprovecha una ficha para otro proyecto, se queda con los datos del anterior: así acabó la granja con «300 niños, 12 profesores». La etiqueta se guarda solo en español; la traducción al francés está en `frontend/src/lib/projectStats.ts`.

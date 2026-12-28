@@ -12,15 +12,9 @@ const GRID_COLS: Record<number, string> = {
   1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4',
 };
 
-export async function generateStaticParams() {
-  try {
-    const campaigns = await api.getCampaigns();
-    const langs = ['es', 'fr'];
-    return campaigns.flatMap(c => langs.map(lang => ({ lang, slug: c.slug })));
-  } catch {
-    return [];
-  }
-}
+// Sin generateStaticParams a propósito: si al compilar no hay campañas, Next marca
+// la ruta como estática y, como el layout raíz usa headers(), cualquier slug
+// responde 500 (DYNAMIC_SERVER_USAGE) en vez de 404.
 
 export async function generateMetadata({
   params,

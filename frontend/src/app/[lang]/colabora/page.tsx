@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     : 'Dona a Fundación Luz de Benín — Distintas formas de ayudar';
   const description = isFr
     ? "Faites un don à la Fondation Lumière du Bénin, déductible à 80 %. Chaque euro aide les orphelinats, les mères célibataires et nos projets au Bénin."
-    : 'Donación puntual o mensual, apadrinamiento de animales o apoyo a proyectos. Deducible al 80% en el IRPF. Sin intermediarios, impacto directo en Benín.';
+    : 'Donación puntual o mensual, por transferencia, tarjeta o Teaming. Deducible al 80% en el IRPF. Sin intermediarios, impacto directo en Benín.';
   return {
     title: { absolute: title },
     description,
