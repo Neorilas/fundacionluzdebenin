@@ -6,32 +6,19 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Admin user
-  const passwordHash = await bcrypt.hash('admin123', 10);
-  await prisma.adminUser.upsert({
-    where: { email: 'admin@fundacionluzdebenin.org' },
-    update: {},
-    create: {
-      email: 'admin@fundacionluzdebenin.org',
-      passwordHash,
-      name: 'Administrador',
-    },
-  });
-  console.log('✅ Admin user created: admin@fundacionluzdebenin.org / admin123');
-
-  // Usuario con acceso restringido: solo ve el historial de donaciones.
-  const viewerHash = await bcrypt.hash('Fundacion2026', 10);
-  await prisma.adminUser.upsert({
-    where: { email: 'jcolmenarejo' },
-    update: { passwordHash: viewerHash, role: 'donations_viewer', name: 'J. Colmenarejo' },
-    create: {
-      email: 'jcolmenarejo',
-      passwordHash: viewerHash,
-      name: 'J. Colmenarejo',
-      role: 'donations_viewer',
-    },
-  });
-  console.log('✅ Donations viewer created: jcolmenarejo / Fundacion2026');
+  // First admin, only on an empty database. Never recreate or reset users here:
+  // this seed runs on every start and the repository is public, so any password
+  // written in it is known to everybody. Users are managed from the admin panel.
+  if ((await prisma.adminUser.count()) === 0) {
+    await prisma.adminUser.create({
+      data: {
+        email: 'admin@fundacionluzdebenin.org',
+        passwordHash: await bcrypt.hash('admin123', 10),
+        name: 'Administrador',
+      },
+    });
+    console.log('✅ Admin user created: admin@fundacionluzdebenin.org (change its default password)');
+  }
 
   // Settings
   const settings = [

@@ -92,7 +92,7 @@ router.get('/', async (req: AuthRequest, res: Response, next) => {
 
 // GET /api/admin/donations/payments?ids=a,b,c
 // - admin: total y desglose de cobros de cualquier suscripción.
-// - donations_viewer: solo el total, y solo de las completadas.
+// - donations_viewer: lo mismo, pero solo de las completadas.
 // Cobros de cada suscripción, leídos de Stripe. Va aparte del listado para que
 // un Stripe lento o caído no deje la pantalla sin donaciones: la suscripción
 // que no se pueda leer llega como null.
@@ -110,11 +110,10 @@ router.get('/payments', async (req: AuthRequest, res: Response, next) => {
       select: { id: true, stripeSubscriptionId: true, stripeCustomerId: true },
     });
 
-    const result: Record<string, SubscriptionSummary | Pick<SubscriptionSummary, 'total'> | null> = {};
+    const result: Record<string, SubscriptionSummary | null> = {};
     await Promise.all(rows.map(async (d: typeof rows[0]) => {
       try {
-        const summary = await fetchSubscriptionSummary(getStripe(), d.stripeSubscriptionId as string, d.stripeCustomerId);
-        result[d.id] = fullAdmin ? summary : { total: summary.total };
+        result[d.id] = await fetchSubscriptionSummary(getStripe(), d.stripeSubscriptionId as string, d.stripeCustomerId);
       } catch (err) {
         console.error(`❌ Could not read Stripe payments for donation ${d.id}:`, (err as Error).message);
         result[d.id] = null;

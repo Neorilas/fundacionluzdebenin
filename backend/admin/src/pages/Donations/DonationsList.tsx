@@ -21,8 +21,7 @@ interface Donation {
 
 interface SubscriptionSummary {
   total: number;
-  // El visor de donaciones solo recibe el total.
-  payments?: { id: string; period: string; paidAt: string; amount: number; refunded: number }[];
+  payments: { id: string; period: string; paidAt: string; amount: number; refunded: number }[];
 }
 
 interface PaginatedResponse {
@@ -102,7 +101,6 @@ export default function DonationsList() {
     if (!summary) {
       return <span className="text-xs text-gray-400">{loadingSummaries ? 'Cargando…' : 'No disponible'}</span>;
     }
-    if (!summary.payments) return <span className="font-semibold text-gray-900">{formatAmount(summary.total)}</span>;
     const open = expanded === d.id;
     return (
       <button
@@ -209,7 +207,7 @@ export default function DonationsList() {
                     <td className="px-4 py-3 text-gray-600">{d.donorEmail || '—'}</td>
                     <td className="px-4 py-3 text-gray-600 font-mono text-xs">{d.donorDni || '—'}</td>
                   </tr>
-                  {expanded === d.id && summaries[d.id]?.payments && (
+                  {expanded === d.id && summaries[d.id] && (
                     <tr className="bg-gray-50">
                       <td colSpan={8} className="px-4 py-3">
                         <table className="text-sm">
@@ -221,7 +219,7 @@ export default function DonationsList() {
                             </tr>
                           </thead>
                           <tbody>
-                            {summaries[d.id]!.payments!.map(p => (
+                            {summaries[d.id]!.payments.map(p => (
                               <tr key={p.id}>
                                 <td className="pr-8 py-1 text-gray-700">{formatMonth(p.period)}</td>
                                 <td className="pr-8 py-1 text-gray-500">{formatDate(p.paidAt)}</td>

@@ -62,9 +62,11 @@ describe('admin donations route by role', () => {
     expect(body.d_ok.payments).toHaveLength(1);
   });
 
-  it('gives the viewer only the total, and only for completed ones', async () => {
+  it('gives the viewer the breakdown, but only for completed ones', async () => {
     h.role = 'donations_viewer';
-    expect(await get('/payments?ids=d_ok,d_canceled')).toEqual({ d_ok: { total: 35000 } });
+    const body = await get('/payments?ids=d_ok,d_canceled');
+    expect(Object.keys(body)).toEqual(['d_ok']);
+    expect(body.d_ok).toMatchObject({ total: 35000, payments: [{ amount: 35000 }] });
     expect(h.where).toMatchObject({ status: 'completed' });
   });
 

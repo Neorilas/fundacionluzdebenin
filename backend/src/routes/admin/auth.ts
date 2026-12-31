@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import prisma from '../../lib/prisma';
+import { readSession, signSession } from '../../lib/session';
 
 const router = Router();
 
@@ -26,11 +26,7 @@ router.post('/login', async (req, res, next) => {
       return;
     }
 
-    const token = jwt.sign(
-      { id: admin.id, email: admin.email, role: admin.role },
-      process.env.JWT_SECRET || 'secret',
-      { expiresIn: '7d' }
-    );
+    const token = signSession(admin);
 
     res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role } });
   } catch (error) {
@@ -46,21 +42,14 @@ router.post('/logout', (_req, res) => {
 // GET /api/admin/auth/me
 router.get('/me', async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const admin = await readSession(req.headers.authorization);
+    if (!admin) {
       res.status(401).json({ error: 'No autorizado' });
       return;
     }
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as { id: string };
-    const admin = await prisma.adminUser.findUnique({ where: { id: decoded.id } });
-    if (!admin) {
-      res.status(404).json({ error: 'Usuario no encontrado' });
-      return;
-    }
     res.json({ id: admin.id, email: admin.email, name: admin.name, role: admin.role });
-  } catch {
-    res.status(401).json({ error: 'Token inválido' });
+  } catch (error) {
+    next(error);
   }
 });
 

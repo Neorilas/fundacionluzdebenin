@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
 import { normalizeRole, isFullAdmin, Role } from '../lib/roles';
+import { readSession } from '../lib/session';
 
 export interface AuthRequest extends Request {
   adminId?: string;
@@ -8,29 +8,21 @@ export interface AuthRequest extends Request {
   adminRole?: Role;
 }
 
-export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'No autorizado. Token requerido.' });
+export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const admin = await readSession(req.headers.authorization);
+    if (!admin) {
+      res.status(401).json({ error: 'No autorizado. Inicia sesión de nuevo.' });
+      return;
+    }
+    req.adminId = admin.id;
+    req.adminEmail = admin.email;
+    req.adminRole = normalizeRole(admin.role);
+  } catch (err) {
+    next(err);
     return;
   }
-
-  const token = authHeader.split(' ')[1];
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as {
-      id: string;
-      email: string;
-      role?: string;
-    };
-    req.adminId = decoded.id;
-    req.adminEmail = decoded.email;
-    req.adminRole = normalizeRole(decoded.role);
-    next();
-  } catch {
-    res.status(401).json({ error: 'Token inválido o expirado.' });
-  }
+  next();
 }
 
 // Bloquea a usuarios sin acceso completo (p. ej. donations_viewer).
