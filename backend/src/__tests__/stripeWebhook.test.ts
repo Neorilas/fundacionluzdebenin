@@ -4,11 +4,11 @@ import Stripe from 'stripe';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 
-type Row = { stripeSubscriptionId: string; status: string; donorEmail?: string };
+type Row = { stripeSubscriptionId: string; status: string; donorEmail?: string; id?: string; donorFullName?: string | null };
 type Where = { stripeSubscriptionId: string; status?: string | { not?: string; notIn?: string[] } };
 
 // Minimal in-memory donation table: enough to apply the webhook's real filters.
-const db = vi.hoisted(() => ({ rows: [] as { stripeSubscriptionId: string; status: string; donorEmail?: string }[] }));
+const db = vi.hoisted(() => ({ rows: [] as { stripeSubscriptionId: string; status: string; donorEmail?: string; id?: string; donorFullName?: string | null }[] }));
 
 vi.mock('../lib/prisma', () => {
   const matches = (row: Row, { stripeSubscriptionId, status }: Where) => {
@@ -22,6 +22,9 @@ vi.mock('../lib/prisma', () => {
       donation: {
         findFirst: async ({ where }: { where: Where }) =>
           db.rows.find(r => matches(r, where)) ?? null,
+        findUnique: async ({ where }: { where: { id: string } }) => db.rows.find(r => r.id === where.id) ?? null,
+        update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) =>
+          Object.assign(db.rows.find(r => r.id === where.id)!, data),
         updateMany: async ({ where, data }: { where: Where; data: Partial<Row> }) => {
           const hit = db.rows.filter(r => matches(r, where));
           hit.forEach(r => Object.assign(r, data));
@@ -45,12 +48,15 @@ const stripe = new Stripe('sk_test_dummy');
 let server: Server;
 let url: string;
 
-async function send(type: string, subscription: string | null) {
+const send = (type: string, subscription: string | null) =>
+  sendObject(type, { parent: subscription ? { subscription_details: { subscription } } : null });
+
+async function sendObject(type: string, object: unknown) {
   const payload = JSON.stringify({
     id: 'evt_test',
     object: 'event',
     type,
-    data: { object: { parent: subscription ? { subscription_details: { subscription } } : null } },
+    data: { object },
   });
   const res = await fetch(url, {
     method: 'POST',
@@ -83,6 +89,14 @@ describe('Stripe webhook: subscription renewals', () => {
   beforeEach(() => {
     db.rows = [];
     vi.mocked(sendPaymentFailedNotification).mockClear();
+  });
+
+  it('stores the cardholder full name when the checkout is paid', async () => {
+    db.rows = [{ id: 'd_1', stripeSubscriptionId: '', status: 'pending' }];
+    expect(await sendObject('checkout.session.completed', {
+      metadata: { donationId: 'd_1' }, subscription: 'sub_1', customer_details: { name: 'ANA RUIZ GIL' },
+    })).toBe(200);
+    expect(db.rows[0]).toMatchObject({ status: 'completed', stripeSubscriptionId: 'sub_1', donorFullName: 'Ana Ruiz Gil' });
   });
 
   it('recovers a failed subscription when a retry is charged', async () => {

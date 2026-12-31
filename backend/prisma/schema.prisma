@@ -219,7 +219,8 @@ model Donation {
   status                String         @default("pending") // pending|completed|failed|canceled|expired
   amount                Int                     // cents
   currency              String         @default("eur")
-  donorName             String?
+  donorName             String?                 // as typed in the web form, often with a purpose
+  donorFullName         String?                 // cardholder name from Stripe
   donorEmail            String?
   donorDni              String?                 // para certificado fiscal anual
   animalName            String?                 // nombre del animal apadrinado

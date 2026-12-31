@@ -9,6 +9,8 @@ interface Donation {
   amount: number;
   currency: string;
   donorName: string | null;
+  donorFullName?: string | null;
+  concept?: string | null;
   donorEmail: string | null;
   donorDni: string | null;
   paidAt?: string | null;
@@ -19,7 +21,8 @@ interface Donation {
 
 interface SubscriptionSummary {
   total: number;
-  payments: { id: string; period: string; paidAt: string; amount: number; refunded: number }[];
+  // El visor de donaciones solo recibe el total.
+  payments?: { id: string; period: string; paidAt: string; amount: number; refunded: number }[];
 }
 
 interface PaginatedResponse {
@@ -57,6 +60,9 @@ export default function DonationsList() {
   const [loadingSummaries, setLoadingSummaries] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  // Al visor no le llega el id de Stripe, pero solo ve completadas, que siempre lo tienen.
+  const hasPayments = (d: Donation) => d.type === 'subscription' && (isViewer || Boolean(d.stripeSubscriptionId));
+
   const load = () => {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page) });
@@ -72,8 +78,7 @@ export default function DonationsList() {
   useEffect(() => {
     setExpanded(null);
     setSummaries({});
-    if (isViewer) return;
-    const ids = (data?.data ?? []).filter(d => d.type === 'subscription' && d.stripeSubscriptionId).map(d => d.id);
+    const ids = (data?.data ?? []).filter(hasPayments).map(d => d.id);
     if (ids.length === 0) return;
     let stale = false;
     setLoadingSummaries(true);
@@ -82,7 +87,7 @@ export default function DonationsList() {
       .catch(() => { /* cada fila muestra «No disponible» */ })
       .finally(() => { if (!stale) setLoadingSummaries(false); });
     return () => { stale = true; };
-  }, [data, isViewer]);
+  }, [data]);
 
   const formatAmount = (cents: number) => `${(cents / 100).toFixed(2)}€`;
   const formatDate = (d: string) => new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -92,11 +97,12 @@ export default function DonationsList() {
   };
 
   const renderTotal = (d: Donation) => {
-    if (d.type !== 'subscription' || !d.stripeSubscriptionId) return <span className="text-gray-400">—</span>;
+    if (!hasPayments(d)) return <span className="text-gray-400">—</span>;
     const summary = summaries[d.id];
     if (!summary) {
       return <span className="text-xs text-gray-400">{loadingSummaries ? 'Cargando…' : 'No disponible'}</span>;
     }
+    if (!summary.payments) return <span className="font-semibold text-gray-900">{formatAmount(summary.total)}</span>;
     const open = expanded === d.id;
     return (
       <button
@@ -164,7 +170,7 @@ export default function DonationsList() {
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Fecha</th>
                   {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Tipo</th>}
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Importe</th>
-                  {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Total cobrado</th>}
+                  <th className="text-left px-4 py-3 font-medium text-gray-600">Total cobrado</th>
                   {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Estado</th>}
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Donante</th>
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Email</th>
@@ -188,7 +194,7 @@ export default function DonationsList() {
                       </td>
                     )}
                     <td className="px-4 py-3 font-semibold text-gray-900">{formatAmount(d.amount)}</td>
-                    {!isViewer && <td className="px-4 py-3">{renderTotal(d)}</td>}
+                    <td className="px-4 py-3">{renderTotal(d)}</td>
                     {!isViewer && (
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_BADGES[d.status || ''] || 'bg-gray-100 text-gray-500'}`}>
@@ -196,11 +202,14 @@ export default function DonationsList() {
                         </span>
                       </td>
                     )}
-                    <td className="px-4 py-3 text-gray-700">{d.donorName || '—'}</td>
+                    <td className="px-4 py-3 text-gray-700">
+                      {d.donorFullName || d.donorName || '—'}
+                      {d.concept && <div className="text-xs text-gray-500">{d.concept}</div>}
+                    </td>
                     <td className="px-4 py-3 text-gray-600">{d.donorEmail || '—'}</td>
                     <td className="px-4 py-3 text-gray-600 font-mono text-xs">{d.donorDni || '—'}</td>
                   </tr>
-                  {expanded === d.id && summaries[d.id] && (
+                  {expanded === d.id && summaries[d.id]?.payments && (
                     <tr className="bg-gray-50">
                       <td colSpan={8} className="px-4 py-3">
                         <table className="text-sm">
@@ -212,7 +221,7 @@ export default function DonationsList() {
                             </tr>
                           </thead>
                           <tbody>
-                            {summaries[d.id]!.payments.map(p => (
+                            {summaries[d.id]!.payments!.map(p => (
                               <tr key={p.id}>
                                 <td className="pr-8 py-1 text-gray-700">{formatMonth(p.period)}</td>
                                 <td className="pr-8 py-1 text-gray-500">{formatDate(p.paidAt)}</td>

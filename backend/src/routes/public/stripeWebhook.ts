@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import Stripe from 'stripe';
 import prisma from '../../lib/prisma';
+import { cleanFullName } from '../../lib/donorName';
 import { sendPaymentFailedNotification, sendDonationThankYou } from '../../lib/mailer';
 
 const router = Router();
@@ -66,6 +67,7 @@ router.post(
             data: {
               status: 'completed',
               paidAt: new Date(),
+              donorFullName: cleanFullName(session.customer_details?.name),
               stripePaymentIntentId: typeof session.payment_intent === 'string'
                 ? session.payment_intent
                 : undefined,
