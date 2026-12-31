@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import prisma from '../../lib/prisma';
 import { readSession, signSession } from '../../lib/session';
-import { clearAttempts, countAttempt, secondsLocked } from '../../lib/loginThrottle';
+import { countAttempt, forgiveAccount, secondsLocked } from '../../lib/loginThrottle';
 
 const router = Router();
 
@@ -26,7 +26,7 @@ router.post('/login', async (req, res, next) => {
       rejectLocked(res, locked);
       return;
     }
-    countAttempt(ip);
+    countAttempt(ip, email);
 
     const admin = await prisma.adminUser.findUnique({ where: { email } });
     if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) {
@@ -35,7 +35,7 @@ router.post('/login', async (req, res, next) => {
       else res.status(401).json({ error: 'Credenciales incorrectas' });
       return;
     }
-    clearAttempts(ip);
+    forgiveAccount(ip, email);
 
     const token = signSession(admin);
 

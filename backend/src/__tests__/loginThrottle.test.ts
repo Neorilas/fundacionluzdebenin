@@ -9,20 +9,22 @@ vi.mock('../lib/prisma', () => ({
   default: {
     adminUser: {
       findUnique: async ({ where }: { where: { email?: string } }) =>
-        where.email === 'admin@x.org' ? { id: 'u1', email: 'admin@x.org', name: 'A', role: 'admin', passwordHash } : null,
+        where.email === 'admin@x.org' || where.email === 'visor'
+          ? { id: where.email, email: where.email, name: 'A', role: 'admin', passwordHash }
+          : null,
     },
   },
 }));
 
 import authRouter from '../routes/admin/auth';
-import { FREE_ATTEMPTS, clearAttempts, countAttempt, lockDuration, secondsLocked } from '../lib/loginThrottle';
+import { FREE_ATTEMPTS, countAttempt, forgiveAccount, lockDuration, secondsLocked } from '../lib/loginThrottle';
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
-const fail = (ip: string, times: number, now: number) => { for (let i = 0; i < times; i++) countAttempt(ip, now); };
+const fail = (ip: string, times: number, now: number) => { for (let i = 0; i < times; i++) countAttempt(ip, 'admin', now); };
 
 describe('login lockout', () => {
-  beforeEach(() => ['a', 'b'].forEach(clearAttempts));
+  beforeEach(() => ['a', 'b'].forEach(ip => ['admin', 'visor'].forEach(account => forgiveAccount(ip, account))));
 
   it('waits 1 minute after the free attempts and doubles up to 1 hour', () => {
     const minutes = [0, 1, 2, 3, 4, 5, 6, 20].map(extra => lockDuration(FREE_ATTEMPTS + extra) / MIN);
@@ -33,7 +35,7 @@ describe('login lockout', () => {
   it('locks only the IP that fails, and only while the wait lasts', () => {
     fail('a', FREE_ATTEMPTS - 1, 0);
     expect(secondsLocked('a', 0)).toBe(0);
-    countAttempt('a', 0);
+    countAttempt('a', 'admin', 0);
     expect(secondsLocked('a', 0)).toBe(60);
     expect(secondsLocked('a', 59_500)).toBe(1);
     expect(secondsLocked('a', MIN)).toBe(0);
@@ -42,13 +44,23 @@ describe('login lockout', () => {
 
   it('keeps growing after the wait, and forgets on success or after a day', () => {
     fail('a', FREE_ATTEMPTS, 0);
-    countAttempt('a', MIN);
+    countAttempt('a', 'admin', MIN);
     expect(secondsLocked('a', MIN)).toBe(120);
-    countAttempt('a', MIN + DAY + 1);
+    countAttempt('a', 'admin', MIN + DAY + 1);
     expect(secondsLocked('a', MIN + DAY + 1)).toBe(0);
     fail('b', FREE_ATTEMPTS, 0);
-    clearAttempts('b');
+    forgiveAccount('b', ' ADMIN ');
     expect(secondsLocked('b', 0)).toBe(0);
+  });
+
+  it('adds up failures across accounts, and a success forgives only its own', () => {
+    fail('a', FREE_ATTEMPTS - 1, 0);
+    countAttempt('a', 'visor', 0);
+    expect(secondsLocked('a', 0)).toBe(60);
+    forgiveAccount('a', 'visor');
+    expect(secondsLocked('a', 0)).toBe(0);
+    countAttempt('a', 'admin', 0);
+    expect(secondsLocked('a', 0)).toBe(60);
   });
 });
 
@@ -91,6 +103,12 @@ describe('POST /login', () => {
       for (let i = 0; i < FREE_ATTEMPTS - 1; i++) expect((await login('10.0.0.3', 'wrong')).status).toBe(401);
       expect((await login('10.0.0.3', 'right')).status).toBe(200);
     }
+  });
+
+  it('does not let another valid account reset the count', async () => {
+    for (let i = 0; i < FREE_ATTEMPTS - 1; i++) expect((await login('10.0.0.5', 'wrong')).status).toBe(401);
+    expect((await login('10.0.0.5', 'right', 'visor')).status).toBe(200);
+    expect((await login('10.0.0.5', 'wrong')).status).toBe(429);
   });
 
   it('counts unknown users too, and does not let a parallel burst through', async () => {
