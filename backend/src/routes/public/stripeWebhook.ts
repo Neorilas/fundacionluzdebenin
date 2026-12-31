@@ -119,6 +119,16 @@ router.post(
           const invoice = event.data.object as Stripe.Invoice;
           const subSucceeded = invoice.parent?.subscription_details?.subscription;
           const subIdSucceeded = typeof subSucceeded === 'string' ? subSucceeded : subSucceeded?.id;
+          if (subIdSucceeded) {
+            // Stripe retries a failed renewal for days. Once a charge goes
+            // through, the subscription is healthy again. Only "failed" is
+            // reverted: "pending" belongs to checkout.session.completed (which
+            // sends the thank-you email) and "canceled" is final.
+            await prisma.donation.updateMany({
+              where: { stripeSubscriptionId: subIdSucceeded, status: 'failed' },
+              data: { status: 'completed' },
+            });
+          }
           console.log(`💰 Recurring payment succeeded for subscription: ${subIdSucceeded}`);
           break;
         }
