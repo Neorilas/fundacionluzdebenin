@@ -18,6 +18,9 @@ COPY public ./public/
 ARG NEXT_PUBLIC_API_URL=https://fundacionluzdebenin.org
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NODE_ENV=production
+# Node da solo 250 ms a cada IP para conectar; con la red lenta, next/font no
+# llega a Google Fonts (ETIMEDOUT) y falla el build. Solo afecta a esta etapa.
+ENV NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000
 
 RUN npm run build
 

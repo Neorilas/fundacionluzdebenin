@@ -162,6 +162,7 @@ Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`,
   - El servidor ya no hace `git pull`: su checkout de `/root/fundacion` queda viejo salvo compose y `update.sh`, que copia el script. No borrar la red `fundacion_default`: el Caddy compartido está conectado a ella.
   - `GIT_COMMIT` entra como build-arg en el backend y lo devuelve `/api/health` (`dev` en local).
 - **CI** `.github/workflows/deploy.yml` (nombre «Tests»): en cada push a `master`, `npm ci` + `prisma generate` + `tsc --noEmit` + `npm test` (solo backend). **Ya no despliega.**
+- **Trampa:** el build del frontend descarga la fuente Inter de Google. Si falla con «Failed to fetch `Inter`» y `ETIMEDOUT` a los pocos ms, es el límite de 250 ms por IP de Node, no un corte de red: por eso `frontend/Dockerfile` lo sube con `NODE_OPTIONS`.
 - **Arranque del backend** (`backend/Dockerfile` CMD): `prisma db push` → `seed.js` → `migrate-md-to-html.cjs` → `node dist/index.js`.
   - No hay migraciones: el schema se aplica con `db push` en cada arranque. Un cambio destructivo del schema se aplica en producción al desplegar.
   - El seed corre siempre: los usuarios admin, settings y `PageSection` se hacen con `upsert`; el contenido de ejemplo solo una vez (marcador `Setting._initialSeeded`).
