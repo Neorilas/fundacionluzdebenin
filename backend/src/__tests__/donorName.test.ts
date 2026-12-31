@@ -32,14 +32,25 @@ describe('extractConcept', () => {
 });
 
 describe('fullNamesByDni', () => {
-  it('uses the longest name of the same DNI and never mixes people', () => {
-    const nameOf = fullNamesByDni([
-      { donorDni: '1A', donorFullName: 'Javier Ruiz' },
-      { donorDni: ' 1a', donorFullName: 'Francisco Javier Ruiz Gil' },
-      { donorDni: null, donorFullName: 'Persona Sin Dni Conocido' },
-    ]);
-    expect(nameOf({ donorDni: '1A', donorFullName: 'Javier Ruiz' })).toBe('Francisco Javier Ruiz Gil');
-    expect(nameOf({ donorDni: '2B', donorFullName: null })).toBeNull();
-    expect(nameOf({ donorDni: null, donorFullName: 'Eva Gil' })).toBe('Eva Gil');
+  const nameOf = fullNamesByDni([
+    { donorDni: '1A', donorFullName: 'Javier Ruiz' },
+    { donorDni: ' 1a', donorFullName: 'Francisco Javier Ruiz Gil' },
+    { donorDni: null, donorFullName: 'Persona Sin Dni Conocido' },
+  ]);
+  const row = (donorDni: string | null, donorFullName: string | null, donorName: string | null = null) =>
+    nameOf({ donorDni, donorFullName, donorName });
+
+  it('uses the fullest name of the same person', () => {
+    expect(row('1A', 'Javier Ruiz')).toBe('Francisco Javier Ruiz Gil');
+    expect(row('1A', null, 'Javier Ruiz para orfanato')).toBe('Francisco Javier Ruiz Gil');
+  });
+  it('never replaces a different cardholder that typed the same DNI', () => {
+    expect(row('1A', 'Marta Ruiz')).toBe('Marta Ruiz');
+    expect(row('1A', null, 'Marta para orfanato')).toBeNull();
+    expect(row('1A', null)).toBeNull();
+  });
+  it('does not mix donors without DNI or with another one', () => {
+    expect(row('2B', null, 'Javier Ruiz')).toBeNull();
+    expect(row(null, 'Eva Gil')).toBe('Eva Gil');
   });
 });

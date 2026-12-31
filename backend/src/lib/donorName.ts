@@ -35,12 +35,28 @@ const dniKey = (dni: string | null) => dni?.trim().toUpperCase() || null;
 
 interface Named { donorDni: string | null; donorFullName: string | null }
 
-/** Longest known full name per DNI: the same person may pay with several cards. */
-export function fullNamesByDni(rows: Named[]): (row: Named) => string | null {
-  const best = new Map<string, string>();
+/**
+ * Fullest known name for the donor of a row: the same person may pay with
+ * several cards. The DNI is typed by hand and the card may belong to someone
+ * else, so a longer name is only used when it contains the one in the row.
+ */
+export function fullNamesByDni(rows: Named[]): (row: Named & { donorName: string | null }) => string | null {
+  const byDni = new Map<string, string[]>();
   for (const r of rows) {
     const key = dniKey(r.donorDni);
-    if (key && r.donorFullName && r.donorFullName.length > (best.get(key)?.length ?? 0)) best.set(key, r.donorFullName);
+    if (key && r.donorFullName) byDni.set(key, [...(byDni.get(key) ?? []), r.donorFullName]);
   }
-  return row => best.get(dniKey(row.donorDni) ?? '') ?? row.donorFullName;
+  return row => {
+    // Without a cardholder name, the first two typed words must match.
+    const own = words(row.donorFullName ?? '').length > 0
+      ? words(row.donorFullName ?? '')
+      : words(row.donorName ?? '').slice(0, 2);
+    if (own.length === 0) return null;
+    return (byDni.get(dniKey(row.donorDni) ?? '') ?? [])
+      .filter(name => {
+        const known = new Set(words(name).map(fold));
+        return own.every(w => known.has(fold(w)));
+      })
+      .reduce<string | null>((best, name) => (name.length > (best?.length ?? 0) ? name : best), row.donorFullName);
+  };
 }
