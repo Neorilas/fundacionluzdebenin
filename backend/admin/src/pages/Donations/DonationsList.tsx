@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import api from '../../api';
 import { useAuth } from '../../App';
 
@@ -13,7 +13,13 @@ interface Donation {
   donorDni: string | null;
   paidAt?: string | null;
   createdAt: string;
+  stripeSubscriptionId?: string | null;
   stripeProduct?: { nameEs: string } | null;
+}
+
+interface SubscriptionSummary {
+  total: number;
+  payments: { id: string; period: string; paidAt: string; amount: number; refunded: number }[];
 }
 
 interface PaginatedResponse {
@@ -46,6 +52,11 @@ export default function DonationsList() {
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
 
+  // Cobros por suscripción (id de donación → resumen; null = Stripe no respondió).
+  const [summaries, setSummaries] = useState<Record<string, SubscriptionSummary | null>>({});
+  const [loadingSummaries, setLoadingSummaries] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
   const load = () => {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page) });
@@ -58,8 +69,49 @@ export default function DonationsList() {
 
   useEffect(() => { load(); }, [page, statusFilter, typeFilter]);
 
+  useEffect(() => {
+    setExpanded(null);
+    setSummaries({});
+    if (isViewer) return;
+    const ids = (data?.data ?? []).filter(d => d.type === 'subscription' && d.stripeSubscriptionId).map(d => d.id);
+    if (ids.length === 0) return;
+    let stale = false;
+    setLoadingSummaries(true);
+    api.get(`/admin/donations/payments?ids=${ids.join(',')}`)
+      .then(r => { if (!stale) setSummaries(r.data); })
+      .catch(() => { /* cada fila muestra «No disponible» */ })
+      .finally(() => { if (!stale) setLoadingSummaries(false); });
+    return () => { stale = true; };
+  }, [data, isViewer]);
+
   const formatAmount = (cents: number) => `${(cents / 100).toFixed(2)}€`;
   const formatDate = (d: string) => new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const formatMonth = (d: string) => {
+    const text = new Date(d).toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+
+  const renderTotal = (d: Donation) => {
+    if (d.type !== 'subscription' || !d.stripeSubscriptionId) return <span className="text-gray-400">—</span>;
+    const summary = summaries[d.id];
+    if (!summary) {
+      return <span className="text-xs text-gray-400">{loadingSummaries ? 'Cargando…' : 'No disponible'}</span>;
+    }
+    const open = expanded === d.id;
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(open ? null : d.id)}
+        aria-expanded={open}
+        className="text-left whitespace-nowrap text-primary-800 hover:underline"
+      >
+        <span className="font-semibold">{formatAmount(summary.total)}</span>
+        <span className="ml-1 text-xs text-gray-500">
+          {summary.payments.length} {summary.payments.length === 1 ? 'cobro' : 'cobros'} {open ? '▴' : '▾'}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div>
@@ -112,6 +164,7 @@ export default function DonationsList() {
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Fecha</th>
                   {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Tipo</th>}
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Importe</th>
+                  {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Total cobrado</th>}
                   {!isViewer && <th className="text-left px-4 py-3 font-medium text-gray-600">Estado</th>}
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Donante</th>
                   <th className="text-left px-4 py-3 font-medium text-gray-600">Email</th>
@@ -120,7 +173,8 @@ export default function DonationsList() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {data.data.map(d => (
-                  <tr key={d.id} className="hover:bg-gray-50">
+                  <Fragment key={d.id}>
+                  <tr className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{formatDate(d.createdAt)}</td>
                     {!isViewer && (
                       <td className="px-4 py-3">
@@ -134,6 +188,7 @@ export default function DonationsList() {
                       </td>
                     )}
                     <td className="px-4 py-3 font-semibold text-gray-900">{formatAmount(d.amount)}</td>
+                    {!isViewer && <td className="px-4 py-3">{renderTotal(d)}</td>}
                     {!isViewer && (
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_BADGES[d.status || ''] || 'bg-gray-100 text-gray-500'}`}>
@@ -145,6 +200,36 @@ export default function DonationsList() {
                     <td className="px-4 py-3 text-gray-600">{d.donorEmail || '—'}</td>
                     <td className="px-4 py-3 text-gray-600 font-mono text-xs">{d.donorDni || '—'}</td>
                   </tr>
+                  {expanded === d.id && summaries[d.id] && (
+                    <tr className="bg-gray-50">
+                      <td colSpan={8} className="px-4 py-3">
+                        <table className="text-sm">
+                          <thead>
+                            <tr className="text-left text-xs text-gray-500">
+                              <th className="pr-8 pb-1 font-medium">Mes</th>
+                              <th className="pr-8 pb-1 font-medium">Cobrado el</th>
+                              <th className="pb-1 font-medium text-right">Cantidad</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {summaries[d.id]!.payments.map(p => (
+                              <tr key={p.id}>
+                                <td className="pr-8 py-1 text-gray-700">{formatMonth(p.period)}</td>
+                                <td className="pr-8 py-1 text-gray-500">{formatDate(p.paidAt)}</td>
+                                <td className="py-1 text-right font-semibold text-gray-900">
+                                  {formatAmount(p.amount)}
+                                  {p.refunded > 0 && (
+                                    <span className="ml-2 text-xs font-normal text-red-600">devuelto {formatAmount(p.refunded)}</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

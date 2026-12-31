@@ -1,12 +1,24 @@
 import { Router, Response } from 'express';
+import Stripe from 'stripe';
 import prisma from '../../lib/prisma';
 import { authMiddleware, AuthRequest } from '../../middleware/authMiddleware';
 import { isFullAdmin } from '../../lib/roles';
+import { fetchSubscriptionSummary, SubscriptionSummary } from '../../lib/subscriptionPayments';
 
 const router = Router();
 router.use(authMiddleware);
 
 const PAGE_SIZE = 20;
+
+let _stripe: Stripe | null = null;
+function getStripe(): Stripe {
+  if (!_stripe) {
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) throw new Error('STRIPE_SECRET_KEY is not configured');
+    _stripe = new Stripe(key, { apiVersion: '2026-02-25.clover' });
+  }
+  return _stripe;
+}
 
 // GET /api/admin/donations
 // - admin: historial completo con filtros (estado/tipo) y datos del producto.
@@ -59,6 +71,37 @@ router.get('/', async (req: AuthRequest, res: Response, next) => {
       pageSize: PAGE_SIZE,
       totalPages: Math.ceil(total / PAGE_SIZE),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/donations/payments?ids=a,b,c — solo admin
+// Cobros de cada suscripción, leídos de Stripe. Va aparte del listado para que
+// un Stripe lento o caído no deje la pantalla sin donaciones: la suscripción
+// que no se pueda leer llega como null.
+router.get('/payments', async (req: AuthRequest, res: Response, next) => {
+  try {
+    if (!isFullAdmin(req.adminRole)) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+    const ids = String(req.query.ids ?? '').split(',').filter(Boolean).slice(0, PAGE_SIZE);
+    const rows = await prisma.donation.findMany({
+      where: { id: { in: ids }, type: 'subscription', stripeSubscriptionId: { not: null } },
+      select: { id: true, stripeSubscriptionId: true, stripeCustomerId: true },
+    });
+
+    const result: Record<string, SubscriptionSummary | null> = {};
+    await Promise.all(rows.map(async (d: typeof rows[0]) => {
+      try {
+        result[d.id] = await fetchSubscriptionSummary(getStripe(), d.stripeSubscriptionId as string, d.stripeCustomerId);
+      } catch (err) {
+        console.error(`❌ Could not read Stripe payments for donation ${d.id}:`, (err as Error).message);
+        result[d.id] = null;
+      }
+    }));
+    res.json(result);
   } catch (err) {
     next(err);
   }
