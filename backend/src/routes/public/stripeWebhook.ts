@@ -138,12 +138,14 @@ router.post(
           const subFailed = invoice.parent?.subscription_details?.subscription;
           const subIdFailed = typeof subFailed === 'string' ? subFailed : subFailed?.id;
           if (subIdFailed) {
+            // When retries run out, the last failure and the cancellation arrive
+            // almost together and in any order: never overwrite "canceled".
             const affected = await prisma.donation.findFirst({
-              where: { stripeSubscriptionId: subIdFailed, status: { not: 'failed' } },
+              where: { stripeSubscriptionId: subIdFailed, status: { notIn: ['failed', 'canceled'] } },
               select: { donorEmail: true, donorName: true, amount: true, currency: true },
             });
             await prisma.donation.updateMany({
-              where: { stripeSubscriptionId: subIdFailed },
+              where: { stripeSubscriptionId: subIdFailed, status: { not: 'canceled' } },
               data: { status: 'failed' },
             });
             // Notify admin about the failed payment

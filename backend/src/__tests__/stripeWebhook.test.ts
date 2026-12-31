@@ -4,22 +4,25 @@ import Stripe from 'stripe';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 
-type Row = { stripeSubscriptionId: string; status: string };
+type Row = { stripeSubscriptionId: string; status: string; donorEmail?: string };
+type Where = { stripeSubscriptionId: string; status?: string | { not?: string; notIn?: string[] } };
 
 // Minimal in-memory donation table: enough to apply the webhook's real filters.
-const db = vi.hoisted(() => ({ rows: [] as { stripeSubscriptionId: string; status: string }[] }));
+const db = vi.hoisted(() => ({ rows: [] as { stripeSubscriptionId: string; status: string; donorEmail?: string }[] }));
 
 vi.mock('../lib/prisma', () => {
-  const matches = (row: Row, where: { stripeSubscriptionId: string; status?: string | { not: string } }) =>
-    row.stripeSubscriptionId === where.stripeSubscriptionId &&
-    (where.status === undefined ||
-      (typeof where.status === 'string' ? row.status === where.status : row.status !== where.status.not));
+  const matches = (row: Row, { stripeSubscriptionId, status }: Where) => {
+    if (row.stripeSubscriptionId !== stripeSubscriptionId) return false;
+    if (status === undefined) return true;
+    if (typeof status === 'string') return row.status === status;
+    return row.status !== status.not && !status.notIn?.includes(row.status);
+  };
   return {
     default: {
       donation: {
-        findFirst: async ({ where }: { where: Parameters<typeof matches>[1] }) =>
+        findFirst: async ({ where }: { where: Where }) =>
           db.rows.find(r => matches(r, where)) ?? null,
-        updateMany: async ({ where, data }: { where: Parameters<typeof matches>[1]; data: Partial<Row> }) => {
+        updateMany: async ({ where, data }: { where: Where; data: Partial<Row> }) => {
           const hit = db.rows.filter(r => matches(r, where));
           hit.forEach(r => Object.assign(r, data));
           return { count: hit.length };
@@ -35,6 +38,7 @@ vi.mock('../lib/mailer', () => ({
 }));
 
 import webhookRouter from '../routes/public/stripeWebhook';
+import { sendPaymentFailedNotification } from '../lib/mailer';
 
 const SECRET = 'whsec_test';
 const stripe = new Stripe('sk_test_dummy');
@@ -76,7 +80,10 @@ describe('Stripe webhook: subscription renewals', () => {
     vi.restoreAllMocks();
   });
 
-  beforeEach(() => { db.rows = []; });
+  beforeEach(() => {
+    db.rows = [];
+    vi.mocked(sendPaymentFailedNotification).mockClear();
+  });
 
   it('recovers a failed subscription when a retry is charged', async () => {
     db.rows = [{ stripeSubscriptionId: 'sub_1', status: 'completed' }];
@@ -90,6 +97,20 @@ describe('Stripe webhook: subscription renewals', () => {
     db.rows = [{ stripeSubscriptionId: 'sub_1', status }];
     expect(await send('invoice.payment_succeeded', 'sub_1')).toBe(200);
     expect(db.rows[0].status).toBe(status);
+  });
+
+  it('keeps a canceled subscription canceled when a late failure arrives, without emailing', async () => {
+    db.rows = [{ stripeSubscriptionId: 'sub_1', status: 'canceled', donorEmail: 'a@b.com' }];
+    expect(await send('invoice.payment_failed', 'sub_1')).toBe(200);
+    expect(db.rows[0].status).toBe('canceled');
+    expect(sendPaymentFailedNotification).not.toHaveBeenCalled();
+  });
+
+  it('notifies the admin once per failure streak', async () => {
+    db.rows = [{ stripeSubscriptionId: 'sub_1', status: 'completed', donorEmail: 'a@b.com' }];
+    await send('invoice.payment_failed', 'sub_1');
+    await send('invoice.payment_failed', 'sub_1');
+    expect(sendPaymentFailedNotification).toHaveBeenCalledTimes(1);
   });
 
   it('does not touch other subscriptions', async () => {
