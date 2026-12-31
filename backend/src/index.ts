@@ -46,6 +46,10 @@ import { startScheduler } from './lib/scheduler';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Behind the shared Caddy: req.ip is the visitor's IP, not the proxy's. The
+// login lockout counts by it; without this, one visitor would lock everyone out.
+app.set('trust proxy', 1);
+
 // IMPORTANT: Stripe webhook must be mounted BEFORE express.json()
 // because it needs the raw body for signature verification
 app.use('/api/stripe/webhook', stripeWebhook);

@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import api from './api';
+import api, { LOGIN_URL } from './api';
 
 // Auth context
 interface AdminUser { id: string; email: string; name: string; role: string; }
@@ -32,7 +32,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const login = async (email: string, password: string) => {
-    const r = await api.post('/admin/auth/login', { email, password });
+    const r = await api.post(LOGIN_URL, { email, password });
     localStorage.setItem('admin_token', r.data.token);
     setToken(r.data.token);
     setUser(r.data.admin);

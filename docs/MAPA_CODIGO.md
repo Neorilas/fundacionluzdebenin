@@ -77,12 +77,14 @@ Orden de montaje (importa):
 3. `/uploads` → `imageOptimizer` + `express.static(UPLOAD_DIR)`.
 4. `/admin/*` → SPA de `backend/admin/dist` (hay que hacer `npm run build` del admin para que el backend lo sirva).
 5. Rutas públicas `/api/*` y admin `/api/admin/*`.
-6. `/api/health` (solo `status` + `timestamp`; **no expone commit**).
+6. `/api/health` (`status`, `commit` y `timestamp`).
 7. `errorHandler` al final. `startScheduler()` al arrancar.
 
 ### Autenticación y roles
 - JWT `Bearer` en `Authorization`; el admin lo guarda en `localStorage.admin_token`.
 - Roles en `lib/roles.ts`: `admin` (todo) y `donations_viewer` (solo `/api/admin/auth` y `/api/admin/donations`). Un rol desconocido se normaliza a `admin`. La sesión (`lib/session.ts`) se comprueba contra la BD en cada petición: cambiar la contraseña o borrar al usuario cierra sus sesiones al momento.
+- **Bloqueo del login** (`lib/loginThrottle.ts`): 5 fallos desde una IP → 429 con `retryAfter` y espera de 1 min; cada fallo posterior la dobla (2, 4, 8…) hasta 1 h. Se olvida al entrar bien o tras 24 h sin intentos. Va por IP y no por cuenta porque el email del admin es público: bloqueando la cuenta, cualquiera dejaría fuera al admin. Vive en memoria: reiniciar el backend lo borra. Depende de `trust proxy` = 1 en `index.ts` (un solo proxy, Caddy); sin él todos compartirían la IP de Caddy. El intento se cuenta **antes** de comparar la contraseña, para que una ráfaga en paralelo no se cuele.
+- **Trampa:** el interceptor de `admin/src/api.ts` recarga la página en cualquier 401 (sesión caducada) **menos** en `LOGIN_URL`; ahí el 401 es una contraseña mala y recargar borraba el mensaje de error.
 - **Trampa:** `auth` y `donations` se montan *sin* `fullAdminOnly`; cada uno aplica su propio middleware dentro. Cualquier ruta admin nueva debe ir en el bloque `fullAdminOnly` de `index.ts`.
 
 ### Rutas
@@ -96,6 +98,7 @@ Orden de montaje (importa):
 | `scheduler.ts` | publica posts con `scheduledAt <= now` y revalida |
 | `mailer.ts` | plantillas HTML + envío por Resend. Silencioso sin `RESEND_API_KEY` |
 | `roles.ts` | roles del panel |
+| `loginThrottle.ts` | bloqueo progresivo del login por IP |
 | `projectVisibility.ts` | visibilidad pública: solo `published`; `status` es la fase, no la visibilidad |
 | `seo.ts` | meta descriptions |
 | `llmsTxt.ts` | genera `/llms.txt` |
@@ -108,7 +111,7 @@ Orden de montaje (importa):
 Convenciones: campos bilingües con sufijo `Es`/`Fr`; listas y objetos guardados como **JSON en `String`** (`images`, `stats`, `tags`, `coverItems`, `extraItems`); importes en **céntimos**.
 
 ### Tests (`src/__tests__/`, Vitest)
-Solo lógica pura de `src/lib/` (`llmsTxt`, `projectVisibility`, `roles`, `seo`, `stripe`, `subscriberSource`, `textUtils`). Para que algo sea testeable, sacarlo de la ruta a `lib/`. `npm test` / `npm run typecheck`. No hay tests de frontend ni de admin.
+Solo lógica pura de `src/lib/` (`llmsTxt`, `loginThrottle` —también la ruta `/login`—, `projectVisibility`, `roles`, `seo`, `stripe`, `subscriberSource`, `textUtils`). Para que algo sea testeable, sacarlo de la ruta a `lib/`. `npm test` / `npm run typecheck`. No hay tests de frontend ni de admin.
 
 ### Scripts (`backend/scripts/`)
 `convert-uploads-to-webp.ts`, `normalize-project-desc.ts` (manuales) y `migrate-md-to-html.cjs` (**se ejecuta en cada arranque del contenedor**, debe ser idempotente).

@@ -1,6 +1,10 @@
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
+import axios from 'axios';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../App';
+
+const formatWait = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -8,6 +12,20 @@ export default function Login() {
   const [password, setPassword] = useState('admin123');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
+      setWait(left);
+      if (!left) setLockedUntil(0);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lockedUntil]);
 
   if (user) return <Navigate to="/admin/" replace />;
 
@@ -17,8 +35,16 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-    } catch {
-      setError('Credenciales incorrectas. Inténtalo de nuevo.');
+    } catch (err) {
+      const response = axios.isAxiosError(err) ? err.response : undefined;
+      if (response?.status === 429 && response.data?.retryAfter) {
+        setWait(response.data.retryAfter);
+        setLockedUntil(Date.now() + response.data.retryAfter * 1000);
+      } else if (response?.status === 401) {
+        setError('Credenciales incorrectas. Inténtalo de nuevo.');
+      } else {
+        setError('No se ha podido iniciar sesión. Inténtalo de nuevo en unos minutos.');
+      }
     } finally {
       setLoading(false);
     }
@@ -36,9 +62,11 @@ export default function Login() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
-              {error}
+          {(wait > 0 || error) && (
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+              {wait > 0
+                ? 'Demasiados intentos fallidos. Espera a que termine la cuenta atrás para volver a intentarlo.'
+                : error}
             </div>
           )}
           <div>
@@ -66,10 +94,10 @@ export default function Login() {
           </div>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || wait > 0}
             className="w-full bg-primary-800 text-white py-2.5 rounded-lg font-medium text-sm hover:bg-primary-900 transition-colors disabled:opacity-50"
           >
-            {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
+            {loading ? 'Iniciando sesión...' : wait > 0 ? `Espera ${formatWait(wait)}` : 'Iniciar sesión'}
           </button>
         </form>
       </div>

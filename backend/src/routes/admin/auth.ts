@@ -1,9 +1,15 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import prisma from '../../lib/prisma';
 import { readSession, signSession } from '../../lib/session';
+import { clearAttempts, countAttempt, secondsLocked } from '../../lib/loginThrottle';
 
 const router = Router();
+
+function rejectLocked(res: Response, retryAfter: number): void {
+  res.set('Retry-After', String(retryAfter));
+  res.status(429).json({ error: 'Demasiados intentos fallidos. Espera antes de volver a intentarlo.', retryAfter });
+}
 
 // POST /api/admin/auth/login
 router.post('/login', async (req, res, next) => {
@@ -14,17 +20,22 @@ router.post('/login', async (req, res, next) => {
       return;
     }
 
-    const admin = await prisma.adminUser.findUnique({ where: { email } });
-    if (!admin) {
-      res.status(401).json({ error: 'Credenciales incorrectas' });
+    const ip = req.ip || 'unknown';
+    const locked = secondsLocked(ip);
+    if (locked) {
+      rejectLocked(res, locked);
       return;
     }
+    countAttempt(ip);
 
-    const valid = await bcrypt.compare(password, admin.passwordHash);
-    if (!valid) {
-      res.status(401).json({ error: 'Credenciales incorrectas' });
+    const admin = await prisma.adminUser.findUnique({ where: { email } });
+    if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) {
+      const retryAfter = secondsLocked(ip);
+      if (retryAfter) rejectLocked(res, retryAfter);
+      else res.status(401).json({ error: 'Credenciales incorrectas' });
       return;
     }
+    clearAttempts(ip);
 
     const token = signSession(admin);
 
