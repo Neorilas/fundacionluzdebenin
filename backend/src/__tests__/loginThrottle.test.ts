@@ -78,6 +78,7 @@ describe('POST /login', () => {
     const app = express();
     app.set('trust proxy', 1);
     app.use(express.json());
+    app.use(express.urlencoded({ extended: true }));
     app.use('/', authRouter);
     await new Promise<void>(resolve => { server = app.listen(0, '127.0.0.1', () => resolve()); });
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -109,6 +110,18 @@ describe('POST /login', () => {
     for (let i = 0; i < FREE_ATTEMPTS - 1; i++) expect((await login('10.0.0.5', 'wrong')).status).toBe(401);
     expect((await login('10.0.0.5', 'right', 'visor')).status).toBe(200);
     expect((await login('10.0.0.5', 'wrong')).status).toBe(429);
+  });
+
+  it('rejects form posts from other websites without counting them', async () => {
+    for (let i = 0; i < FREE_ATTEMPTS + 1; i++) {
+      const res = await fetch(`${base}/login`, {
+        method: 'POST',
+        headers: { 'X-Forwarded-For': '10.0.0.6' },
+        body: new URLSearchParams({ email: 'admin@x.org', password: 'wrong' }),
+      });
+      expect(res.status).toBe(415);
+    }
+    expect((await login('10.0.0.6', 'right')).status).toBe(200);
   });
 
   it('counts unknown users too, and does not let a parallel burst through', async () => {

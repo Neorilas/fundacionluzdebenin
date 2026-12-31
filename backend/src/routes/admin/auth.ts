@@ -14,6 +14,12 @@ function rejectLocked(res: Response, retryAfter: number): void {
 // POST /api/admin/auth/login
 router.post('/login', async (req, res, next) => {
   try {
+    // JSON only: a form on another website can post here from the admin's browser
+    // without a CORS preflight, and its fake attempts would lock the admin out.
+    if (!req.is('application/json')) {
+      res.status(415).json({ error: 'Formato no admitido' });
+      return;
+    }
     const { email, password } = req.body;
     if (!email || !password) {
       res.status(400).json({ error: 'Email y contraseña requeridos' });
